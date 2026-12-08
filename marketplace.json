@@ -1,0 +1,70 @@
+{
+  "name": "Portfoliify",
+  "tagline": "Track stocks and crypto in Sheets with lots, FIFO sales and live prices",
+  "shortDescription": "Record purchases and dividends, cost sales by lot (FIFO, LIFO, HIFO) and see live value, gain, sector allocation and income in a sidebar. Fiat and crypto display currencies.",
+  "description": "Portfoliify turns a Google Sheets spreadsheet into a portfolio tracker. One click creates a Portfolio sheet, a Transactions log, a Dividends sheet, a Cost Basis Lots sheet, a Realised Gains sheet and an Analysis sheet, with a few clearly marked example rows so you can see how it works. Setup never changes or erases a sheet that already exists.\n\nCurrent prices come from Google Finance through the GOOGLEFINANCE function, so market values and gains update on their own. Each price formula reads the symbol from the sheet, and value and gain cells stay empty instead of showing errors when a symbol has no price. Crypto such as BTC is priced as a currency pair, and you choose the display currency (Nigerian naira, US dollar, pound, euro and many more, plus major crypto); changing it re-formats your figures and does not convert them.\n\nThe sidebar shows your total value, gain or loss, return on cost, holdings and dividend income. Holdings without a price are left out of the totals and named, so a typo in a symbol cannot quietly distort your numbers.\n\nEvery purchase is its own lot with its own date and price. When you sell, Portfoliify costs the sale against the lots you choose (FIFO, LIFO or HIFO), splits the fee across them, records the realised gain per lot and updates the holding. The Analysis tab shows sector allocation, realised and unrealised gain, dividend yield on cost and dividend income, all time and for the last 12 months.\n\nPortfoliify works only in the spreadsheet you open it in. Your portfolio stays in your Google account and the add-on does not use any outside service.",
+  "category": "Accounting & finance",
+  "features": [
+    "One-click setup of six sheets; setup never overwrites existing data",
+    "Live prices from Google Finance that follow the symbol in the sheet",
+    "Stocks, funds and crypto (priced against your display currency)",
+    "Display currency: many fiat currencies and major crypto, with number formats",
+    "Dashboard with total value, gain/loss, return on cost, holdings and dividend income",
+    "Warnings for holdings without a price instead of silently wrong totals",
+    "Every purchase is its own lot with its own date and price; fees are part of the cost",
+    "Record sales costed by FIFO, LIFO or HIFO, with realised gain per lot",
+    "Realised vs unrealised gain and dividend yield on cost",
+    "Sector allocation and dividend income, all time and last 12 months",
+    "Build lots from the BUY rows you already have",
+    "Update Prices check that repairs missing formulas without replacing typed prices"
+  ],
+  "howToUse": [
+    "Open a spreadsheet and choose Extensions > Portfoliify > Setup Portfolio; delete the example rows when you add your own.",
+    "Choose Extensions > Portfoliify > Set currency if you do not want Nigerian naira.",
+    "Open Extensions > Portfoliify > Open Portfolio Dashboard. On the Add Stock tab enter a symbol, units, price, fees and date, then click Add to Portfolio.",
+    "Check your value, gain and return on the Dashboard tab and click Update Prices to see which symbols have no price.",
+    "On the Lots tab use Record sale to cost a sale by FIFO, LIFO or HIFO; Build lots from transactions turns BUY rows you already have into lots.",
+    "Record dividends in the Dividends sheet and see income, sector allocation and realised vs unrealised gain on the Analysis tab."
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/script.container.ui",
+      "why": "Shows the Portfoliify menu, the sidebar, the Help dialog and messages inside Google Sheets."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/spreadsheets.currentonly",
+      "why": "Creates the Portfoliify sheets and reads and updates your holdings, transactions, lots and dividends in the spreadsheet where the add-on is used. It cannot access any other spreadsheet."
+    }
+  ],
+  "dataUse": [
+    "Portfoliify reads and writes only the spreadsheet in which you use it.",
+    "Holdings, transactions, lots, realised gains, dividends and analysis formulas are stored in sheets of that spreadsheet in your Google account.",
+    "Stock prices and exchange rates are calculated by Google Sheets' own GOOGLEFINANCE function inside your spreadsheet.",
+    "The display currency and the lot counter are stored in the spreadsheet's document properties.",
+    "No data leaves Google: Portfoliify does not call any external service and does not collect analytics."
+  ],
+  "externalServices": [],
+  "keywords": [
+    "stock portfolio",
+    "portfolio tracker",
+    "investment tracker",
+    "GOOGLEFINANCE",
+    "cost basis",
+    "FIFO",
+    "realised gain",
+    "dividends",
+    "crypto portfolio",
+    "asset allocation",
+    "personal finance",
+    "Google Sheets add-on"
+  ],
+  "screenshot": {
+    "open": "openSidebar",
+    "setup": [
+      {
+        "eval": "var sheet = SpreadsheetApp.getActive().getSheetByName('Portfolio'); sheet.getRange('E2:E4').setValues([[189.3], [141.8], [412.5]]); sheet.getRange('F2:F4').setValues([[1893], [709], [3300]]); sheet.getRange('G2:G4').setValues([[388], [105.4], [1696]]); sheet.getRange('H2:H4').setValues([[0.258], [0.175], [1.058]]); sheet.activate();"
+      }
+    ],
+    "sheet": "Portfolio"
+  }
+}

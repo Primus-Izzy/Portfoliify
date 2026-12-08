@@ -6,7 +6,9 @@
  * lag the market by roughly 10-20 minutes, which the UI states rather than
  * implying the figures are real-time.
  *
- * This file is self-contained so it can be copied into other projects unchanged.
+ * This file is self-contained so it can be copied into other projects. In Portfoliify,
+ * setSelectedCurrency refuses a code that is not in the list (it used to fall back to the
+ * default silently), and the unused writeConversionBlock/exchangeRateFormula were removed.
  */
 
 var CURRENCIES = [
@@ -91,7 +93,10 @@ function getSelectedCurrency() {
 }
 
 function setSelectedCurrency(code) {
-  var currency = getCurrency(code);
+  var wanted = String(code || '').toUpperCase();
+  var known = CURRENCIES.some(function (c) { return c.code === wanted; });
+  if (!known) return { success: false, currency: getSelectedCurrency() };
+  var currency = getCurrency(wanted);
   PropertiesService.getDocumentProperties().setProperty(CURRENCY_PROPERTY_KEY, currency.code);
   return { success: true, currency: currency };
 }
@@ -114,41 +119,8 @@ function formatMoney(amount, currency) {
   var c = currency && currency.code ? currency : getSelectedCurrency();
   var value = Number(amount);
   if (!isFinite(value)) return '-';
-  var fixed = value.toFixed(c.decimals);
+  var fixed = Math.abs(value).toFixed(c.decimals);
   var parts = fixed.split('.');
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return c.symbol + parts.join('.');
-}
-
-/**
- * A GOOGLEFINANCE formula converting one unit of `from` into `to`.
- * Sheets evaluates this itself, so no request leaves the add-on.
- */
-function exchangeRateFormula(from, to) {
-  var a = getCurrency(from).code;
-  var b = getCurrency(to).code;
-  if (a === b) return '=1';
-  return '=GOOGLEFINANCE("CURRENCY:' + a + b + '")';
-}
-
-/**
- * Writes a live conversion block into a sheet: the rate, the converted total,
- * and a plain statement of the delay. Returns the row after the block.
- */
-function writeConversionBlock(sheet, row, amount, fromCode, toCode) {
-  var from = getCurrency(fromCode);
-  var to = getCurrency(toCode);
-
-  sheet.getRange(row, 1).setValue('Live conversion').setFontWeight('bold');
-  sheet.getRange(row + 1, 1).setValue('Rate (' + from.code + ' to ' + to.code + ')');
-  sheet.getRange(row + 1, 2).setFormula(exchangeRateFormula(from.code, to.code));
-  sheet.getRange(row + 2, 1).setValue('Converted total (' + to.code + ')');
-  sheet.getRange(row + 2, 2)
-    .setFormula('=' + amount + '*' + sheet.getRange(row + 1, 2).getA1Notation())
-    .setNumberFormat(currencyNumberFormat(to));
-  sheet.getRange(row + 3, 1)
-    .setValue('GOOGLEFINANCE rates lag the market by about 10-20 minutes.')
-    .setFontStyle('italic').setFontSize(9).setFontColor('#666666');
-
-  return row + 5;
+  return (value < 0 && Number(fixed) !== 0 ? '-' : '') + c.symbol + parts.join('.');
 }

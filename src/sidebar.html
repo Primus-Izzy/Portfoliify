@@ -2,6 +2,9 @@
 <html>
 <head>
     <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Portfoliify</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -258,7 +261,7 @@
         }
     </style>
 </head>
-<body>
+<body data-initial-tab="<?= initialTab ?>">
     <div class="header">
         <h2>📊 Portfoliify</h2>
         <p style="margin: 8px 0 0 0; font-size: 13px; color: #666;">
@@ -268,11 +271,11 @@
 
     <!-- Tabs -->
     <div class="tabs">
-        <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
-        <button class="tab" onclick="showTab('holdings')">Holdings</button>
-        <button class="tab" onclick="showTab('add-stock')">Add Stock</button>
-        <button class="tab" onclick="showTab('lots')">Lots</button>
-        <button class="tab" onclick="showTab('analysis')">Analysis</button>
+        <button type="button" class="tab active" data-tab="dashboard" onclick="showTab('dashboard')">Dashboard</button>
+        <button type="button" class="tab" data-tab="holdings" onclick="showTab('holdings')">Holdings</button>
+        <button type="button" class="tab" data-tab="add-stock" onclick="showTab('add-stock')">Add Stock</button>
+        <button type="button" class="tab" data-tab="lots" onclick="showTab('lots')">Lots</button>
+        <button type="button" class="tab" data-tab="analysis" onclick="showTab('analysis')">Analysis</button>
     </div>
 
     <!-- Dashboard Tab -->
@@ -312,8 +315,22 @@
 
             <div id="priceWarning" class="warning-banner" role="status"></div>
 
-            <button class="btn" onclick="updatePrices()">Update Prices</button>
-            <button class="btn btn-secondary" onclick="setupPortfolio()">Setup Portfolio</button>
+            <div id="dashboardResult" role="status" aria-live="polite"></div>
+
+            <button type="button" class="btn" id="updatePricesButton" onclick="updatePrices()">Update Prices</button>
+        </div>
+
+        <div class="section" id="setupSection" style="display: none;">
+            <div class="section-title">
+                <span class="icon">🧰</span>
+                Get started
+            </div>
+            <p style="font-size: 13px; color: #666; margin: 0 0 8px 0;">
+                Portfoliify keeps your holdings, purchases, lots and dividends in sheets of this spreadsheet.
+                Missing: <span id="missingSheets"></span>. Sheets that exist are never changed or erased.
+            </p>
+            <button type="button" class="btn" id="setupButton" onclick="setupPortfolio()">Set up portfolio</button>
+            <div id="setupResult" role="status" aria-live="polite"></div>
         </div>
 
         <div class="section">
@@ -329,7 +346,7 @@
                 </select>
             </div>
 
-            <button class="btn" onclick="saveCurrency()">Apply currency</button>
+            <button type="button" class="btn" onclick="saveCurrency()">Apply currency</button>
 
             <p id="currencyNote" style="font-size: 12px; color: #666; margin: 8px 0 0 0;">
                 Crypto and cross-currency quotes come from GOOGLEFINANCE inside the sheet and lag the market by about 10-20 minutes.
@@ -347,7 +364,7 @@
             <div class="section-title">
                 <span class="icon">📈</span>
                 Portfolio Holdings
-                <button class="btn btn-small" onclick="loadHoldings()" style="margin-left: auto;">Refresh</button>
+                <button type="button" class="btn btn-small" onclick="loadHoldings()" style="margin-left: auto;">Refresh</button>
             </div>
 
             <div id="holdingsContainer" class="loading">
@@ -367,22 +384,22 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="stockSymbol">Stock Symbol:</label>
-                    <input type="text" id="stockSymbol" placeholder="AAPL" style="text-transform: uppercase;">
+                    <input type="text" id="stockSymbol" placeholder="AAPL" autocomplete="off" style="text-transform: uppercase;">
                 </div>
                 <div class="form-group">
-                    <label for="companyName">Company Name:</label>
-                    <input type="text" id="companyName" placeholder="Apple Inc.">
+                    <label for="companyName">Company name (optional):</label>
+                    <input type="text" id="companyName" placeholder="Looked up if empty">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="form-group">
                     <label for="shares">Units bought:</label>
-                    <input type="number" id="shares" placeholder="10" step="0.00000001">
+                    <input type="number" id="shares" placeholder="10" step="any" min="0">
                 </div>
                 <div class="form-group">
                     <label for="purchasePrice">Purchase price (<span class="currency-code">NGN</span>):</label>
-                    <input type="number" id="purchasePrice" placeholder="150.00" step="0.01">
+                    <input type="number" id="purchasePrice" placeholder="150.00" step="any">
                 </div>
             </div>
 
@@ -426,7 +443,7 @@
                 </div>
                 <div class="form-group">
                     <label for="fees">Transaction Fees:</label>
-                    <input type="number" id="fees" placeholder="0.00" step="0.01">
+                    <input type="number" id="fees" placeholder="0.00" step="any">
                 </div>
             </div>
 
@@ -435,7 +452,7 @@
                 <textarea id="notes" rows="2" placeholder="Optional notes about this purchase..."></textarea>
             </div>
 
-            <button class="btn" onclick="addStock()">Add to Portfolio</button>
+            <button type="button" class="btn" id="addStockButton" onclick="addStock()">Add to Portfolio</button>
             <div id="addStockResult"></div>
         </div>
     </div>
@@ -446,14 +463,14 @@
             <div class="section-title">
                 <span class="icon">🧾</span>
                 Cost Basis Lots
-                <button class="btn btn-small" onclick="loadLots()" style="margin-left: auto;">Refresh</button>
+                <button type="button" class="btn btn-small" onclick="loadLots()" style="margin-left: auto;">Refresh</button>
             </div>
 
             <div id="lotsContainer" class="loading">
                 Loading lots...
             </div>
 
-            <button class="btn btn-secondary" onclick="buildLotsFromTransactions()">Build lots from transactions</button>
+            <button type="button" class="btn btn-secondary" onclick="buildLotsFromTransactions()">Build lots from transactions</button>
             <div id="buildLotsResult"></div>
         </div>
 
@@ -470,18 +487,18 @@
                 </div>
                 <div class="form-group">
                     <label for="sellShares">Units sold:</label>
-                    <input type="number" id="sellShares" placeholder="10" step="0.00000001">
+                    <input type="number" id="sellShares" placeholder="10" step="any">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="form-group">
                     <label for="sellPrice">Sale price (<span class="currency-code">NGN</span>):</label>
-                    <input type="number" id="sellPrice" placeholder="200.00" step="0.01">
+                    <input type="number" id="sellPrice" placeholder="200.00" step="any">
                 </div>
                 <div class="form-group">
                     <label for="sellFees">Sale fees:</label>
-                    <input type="number" id="sellFees" placeholder="0.00" step="0.01">
+                    <input type="number" id="sellFees" placeholder="0.00" step="any">
                 </div>
             </div>
 
@@ -500,7 +517,7 @@
                 </div>
             </div>
 
-            <button class="btn" onclick="recordSale()">Record sale</button>
+            <button type="button" class="btn" id="recordSaleButton" onclick="recordSale()">Record sale</button>
             <div id="sellResult"></div>
         </div>
     </div>
@@ -511,7 +528,7 @@
             <div class="section-title">
                 <span class="icon">📊</span>
                 Sector Allocation
-                <button class="btn btn-small" onclick="loadAnalysis()" style="margin-left: auto;">Refresh</button>
+                <button type="button" class="btn btn-small" onclick="loadAnalysis()" style="margin-left: auto;">Refresh</button>
             </div>
 
             <div id="allocationContainer" class="loading">
@@ -523,7 +540,7 @@
             <div class="section-title">
                 <span class="icon">⚖️</span>
                 Realised vs Unrealised
-                <button class="btn btn-small" onclick="loadGains()" style="margin-left: auto;">Refresh</button>
+                <button type="button" class="btn btn-small" onclick="loadGains()" style="margin-left: auto;">Refresh</button>
             </div>
 
             <div id="gainsContainer" class="loading">
@@ -544,30 +561,40 @@
     </div>
 
     <script>
-        let portfolioData = {};
-
         // Mirrors formatMoney() in Currency.gs so the sidebar and the sheet agree.
         let currency = { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', decimals: 2 };
 
         function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
+        function byId(id) { return document.getElementById(id); }
+
+        function errorText(error) {
+            return String(error && error.message ? error.message : error).replace(/^Exception:\s*/, '');
+        }
+
         // Initialize the sidebar
         document.addEventListener('DOMContentLoaded', function() {
-            const today = new Date();
-            document.getElementById('purchaseDate').valueAsDate = today;
-            document.getElementById('sellDate').valueAsDate = today;
+            // The date pickers start at today in the spreadsheet's time zone (the browser's day can differ).
+            google.script.run
+                .withSuccessHandler(function(key) {
+                    if (!byId('purchaseDate').value) byId('purchaseDate').value = key;
+                    if (!byId('sellDate').value) byId('sellDate').value = key;
+                })
+                .withFailureHandler(function() {})
+                .getTodayKey();
+
+            const initial = document.body.getAttribute('data-initial-tab') || 'dashboard';
+            showTab(['dashboard', 'holdings', 'add-stock', 'lots', 'analysis'].indexOf(initial) >= 0 ? initial : 'dashboard');
 
             loadCurrency();
             loadDashboard();
-            loadHoldings();
-            loadAnalysis();
         });
 
         function applyCurrency(c) {
             if (!c || !c.code) return;
             currency = c;
             document.querySelectorAll('.currency-code').forEach(function(el) { el.textContent = c.code; });
-            const picker = document.getElementById('currencySelect');
+            const picker = byId('currencySelect');
             if (picker && picker.value !== c.code) picker.value = c.code;
         }
 
@@ -575,7 +602,7 @@
             google.script.run
                 .withSuccessHandler(function(state) {
                     if (!state || !state.success) return;
-                    const picker = document.getElementById('currencySelect');
+                    const picker = byId('currencySelect');
                     picker.innerHTML = '';
                     state.currencies.forEach(function(c) {
                         const option = document.createElement('option');
@@ -584,19 +611,22 @@
                         picker.appendChild(option);
                     });
                     applyCurrency(state.selected);
-                    document.getElementById('currencyNote').textContent = state.rateNote;
+                    byId('currencyNote').textContent = state.rateNote;
                 })
-                .withFailureHandler(console.error)
+                .withFailureHandler(function(error) {
+                    showError('currencyResult', errorText(error));
+                })
                 .getCurrencyState();
         }
 
         function saveCurrency() {
-            const code = document.getElementById('currencySelect').value;
+            const code = byId('currencySelect').value;
+            clearMessage('currencyResult');
 
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (!result || !result.success) {
-                        showError('currencyResult', (result && result.message) || 'Could not set the currency.');
+                        showError('currencyResult', (result && (result.message || result.error)) || 'Could not set the currency.');
                         return;
                     }
                     applyCurrency(result.currency);
@@ -605,23 +635,16 @@
                     loadHoldings();
                 })
                 .withFailureHandler(function(error) {
-                    showError('currencyResult', error.toString());
+                    showError('currencyResult', errorText(error));
                 })
                 .setDocumentCurrency(code);
         }
 
         // Tab management
         function showTab(tabName) {
-            // Hide all tabs
-            const tabs = document.querySelectorAll('.tab-content');
-            tabs.forEach(tab => tab.classList.remove('active'));
-
-            const tabButtons = document.querySelectorAll('.tab');
-            tabButtons.forEach(btn => btn.classList.remove('active'));
-
-            // Show selected tab
-            document.getElementById(tabName + '-tab').classList.add('active');
-            event.target.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName));
+            byId(tabName + '-tab').classList.add('active');
 
             if (tabName === 'holdings') {
                 loadHoldings();
@@ -632,78 +655,90 @@
             }
         }
 
-        // Surfaces symbols whose GOOGLEFINANCE price has not resolved. Those
-        // holdings are excluded from Total Portfolio Value, so the user needs
-        // to know the figure is incomplete rather than see a silent 0.
-        function showPriceWarning(symbols) {
-            const banner = document.getElementById('priceWarning');
-            if (!symbols || !symbols.length) {
-                banner.style.display = 'none';
-                banner.textContent = '';
-                return;
+        // Surfaces holdings that are left out of the totals: symbols whose GOOGLEFINANCE price has not
+        // resolved, and rows whose shares or cost cannot be read. A silent 0 would hide them.
+        function showPriceWarning(unpriced, invalid) {
+            const banner = byId('priceWarning');
+            const parts = [];
+            if (unpriced && unpriced.length) {
+                parts.push('No price for ' + unpriced.length + ' holding' + (unpriced.length === 1 ? '' : 's') + ' (' + unpriced.join(', ') +
+                    '). They are left out of the value, the cost and the gain. Refresh in a moment or check the ticker symbol.');
             }
-            banner.textContent = 'Price unavailable for ' + symbols.length + ' holding' +
-                (symbols.length === 1 ? '' : 's') + ' (' + symbols.join(', ') +
-                '). These are excluded from Total Portfolio Value — refresh in a moment or check the ticker symbol.';
-            banner.style.display = 'block';
+            if (invalid && invalid.length) {
+                parts.push('Shares or average cost cannot be read for ' + invalid.join(', ') + '; those rows are not counted.');
+            }
+            banner.textContent = parts.join(' ');
+            banner.style.display = parts.length ? 'block' : 'none';
         }
 
         // Load dashboard data
         function loadDashboard() {
             google.script.run
-                .withSuccessHandler(function(result) {
-                    if (result.success) {
-                        if (result.currency) applyCurrency(result.currency);
-                        const summary = result.summary;
-                        document.getElementById('totalValue').textContent = formatCurrency(summary.totalValue);
-
-                        const gainLossElement = document.getElementById('totalGainLoss');
-                        gainLossElement.textContent = formatCurrency(summary.totalGainLoss);
-                        gainLossElement.className = 'metric-value ' + (summary.totalGainLoss >= 0 ? 'metric-positive' : 'metric-negative');
-
-                        const returnElement = document.getElementById('totalReturn');
-                        returnElement.textContent = summary.totalReturn.toFixed(2) + '%';
-                        returnElement.className = 'metric-value ' + (summary.totalReturn >= 0 ? 'metric-positive' : 'metric-negative');
-
-                        document.getElementById('totalHoldings').textContent = summary.holdings;
-
-                        showPriceWarning(summary.unresolvedPrices);
-                    }
+                .withSuccessHandler(function(missing) {
+                    byId('missingSheets').textContent = (missing || []).join(', ');
+                    byId('setupSection').style.display = missing && missing.length ? 'block' : 'none';
                 })
-                .withFailureHandler(console.error)
+                .withFailureHandler(function(error) { showError('dashboardResult', errorText(error)); })
+                .getMissingSheets();
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (!result.success) {
+                        showError('dashboardResult', result.error);
+                        showPriceWarning([], []);
+                        return;
+                    }
+                    if (result.currency) applyCurrency(result.currency);
+                    const summary = result.summary;
+                    byId('totalValue').textContent = formatCurrency(summary.totalValue);
+
+                    const gainLossElement = byId('totalGainLoss');
+                    gainLossElement.textContent = formatCurrency(summary.totalGainLoss);
+                    gainLossElement.className = 'metric-value ' + (summary.totalGainLoss >= 0 ? 'metric-positive' : 'metric-negative');
+
+                    const returnElement = byId('totalReturn');
+                    returnElement.textContent = summary.totalReturn.toFixed(2) + '%';
+                    returnElement.className = 'metric-value ' + (summary.totalReturn >= 0 ? 'metric-positive' : 'metric-negative');
+
+                    byId('totalHoldings').textContent = summary.holdings;
+
+                    showPriceWarning(summary.unpriced, summary.invalid);
+                })
+                .withFailureHandler(function(error) { showError('dashboardResult', errorText(error)); })
                 .getPortfolioSummary();
 
             // Load dividend income
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
-                        document.getElementById('totalDividends').textContent = formatCurrency(result.totalIncome);
+                        byId('totalDividends').textContent = formatCurrency(result.totalIncome);
                     }
                 })
-                .withFailureHandler(console.error)
+                .withFailureHandler(function(error) { showError('dashboardResult', errorText(error)); })
                 .getDividendIncome();
         }
 
         // Load holdings
         function loadHoldings() {
-            document.getElementById('holdingsContainer').innerHTML = '<div class="loading">Loading holdings...</div>';
+            byId('holdingsContainer').innerHTML = '<div class="loading">Loading holdings...</div>';
 
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
+                        if (result.currency) applyCurrency(result.currency);
                         displayHoldings(result.holdings);
                     } else {
-                        showError('holdingsContainer', result.error);
+                        showInto('holdingsContainer', result.error);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    showError('holdingsContainer', error.toString());
+                    showInto('holdingsContainer', errorText(error));
                 })
                 .getPortfolioHoldings();
         }
 
         function displayHoldings(holdings) {
-            const container = document.getElementById('holdingsContainer');
+            const container = byId('holdingsContainer');
 
             if (holdings.length === 0) {
                 container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No holdings yet. Add stocks to start tracking your portfolio.</div>';
@@ -712,28 +747,23 @@
 
             let html = '';
             holdings.forEach(holding => {
-                const symbol = holding.Symbol;
-                const companyName = holding['Company Name'];
-                const shares = holding.Shares || 0;
-                const currentPrice = holding['Current Price'] || 0;
-                const marketValue = holding['Market Value'] || 0;
-                const gainLoss = holding['Gain/Loss $'] || 0;
-                const gainLossPercent = holding['Gain/Loss %'] || 0;
-
+                const priced = holding.price !== null && holding.marketValue !== null;
+                const gain = holding.gainLoss;
                 html += `
                     <div class="stock-item">
                         <div class="stock-header">
                             <div>
-                                <div class="stock-symbol">${escapeHtml(symbol)}</div>
-                                <div style="font-size: 12px; color: #666;">${escapeHtml(companyName)}</div>
+                                <div class="stock-symbol">${escapeHtml(holding.symbol)}</div>
+                                <div style="font-size: 12px; color: #666;">${escapeHtml(holding.companyName)}</div>
                             </div>
-                            <div class="stock-price">${formatCurrency(currentPrice)}</div>
+                            <div class="stock-price">${priced ? escapeHtml(money(holding.price)) : 'no price'}</div>
                         </div>
-                        <div class="stock-details">Shares: ${escapeHtml(shares.toLocaleString())}</div>
-                        <div class="stock-details">Market Value: ${formatCurrency(marketValue)}</div>
-                        <div class="gain-loss ${gainLoss >= 0 ? 'metric-positive' : 'metric-negative'}">
-                            ${formatCurrency(gainLoss)} (${(gainLossPercent * 100).toFixed(2)}%)
-                        </div>
+                        <div class="stock-details">Units: ${escapeHtml(holding.shares === null ? '?' : holding.shares.toLocaleString())} · avg cost ${escapeHtml(holding.avgCost === null ? '?' : money(holding.avgCost))}</div>
+                        <div class="stock-details">Market Value: ${priced ? escapeHtml(money(holding.marketValue)) : 'not available'}</div>
+                        ${gain === null ? '' : `<div class="gain-loss ${gain >= 0 ? 'metric-positive' : 'metric-negative'}">
+                            ${escapeHtml(money(gain))} (${escapeHtml(holding.gainLossPercent === null ? '–' : holding.gainLossPercent.toFixed(2) + '%')})
+                        </div>`}
+                        <div class="stock-details">${escapeHtml(holding.sector)}${holding.lastUpdated ? ' · updated ' + escapeHtml(holding.lastUpdated) : ''}</div>
                     </div>
                 `;
             });
@@ -744,72 +774,75 @@
         // Add stock
         function addStock() {
             const stockData = {
-                symbol: document.getElementById('stockSymbol').value.toUpperCase(),
-                companyName: document.getElementById('companyName').value,
-                shares: parseFloat(document.getElementById('shares').value),
-                price: parseFloat(document.getElementById('purchasePrice').value),
-                sector: document.getElementById('sector').value,
-                assetType: document.getElementById('assetType').value,
-                date: document.getElementById('purchaseDate').value,
-                fees: parseFloat(document.getElementById('fees').value) || 0,
-                notes: document.getElementById('notes').value
+                symbol: byId('stockSymbol').value.trim().toUpperCase(),
+                companyName: byId('companyName').value,
+                shares: byId('shares').value,
+                price: byId('purchasePrice').value,
+                sector: byId('sector').value,
+                assetType: byId('assetType').value,
+                date: byId('purchaseDate').value,
+                fees: byId('fees').value,
+                notes: byId('notes').value
             };
 
-            // Validate required fields
-            if (!stockData.symbol || !stockData.companyName || !stockData.shares || !stockData.price) {
-                showError('addStockResult', 'Please fill in all required fields');
+            // The server checks everything; these only save a round trip.
+            if (!stockData.symbol || stockData.shares === '' || stockData.price === '') {
+                showError('addStockResult', 'Enter the symbol, the units bought and the purchase price.');
                 return;
             }
 
-            document.getElementById('addStockResult').innerHTML = '<div class="loading">Adding stock...</div>';
+            const button = byId('addStockButton');
+            button.disabled = true;
+            byId('addStockResult').innerHTML = '<div class="loading">Adding stock...</div>';
 
             google.script.run
                 .withSuccessHandler(function(result) {
+                    button.disabled = false;
                     if (result.success) {
+                        if (result.currency) applyCurrency(result.currency);
                         showSuccess('addStockResult', result.message);
                         // Clear form
-                        document.getElementById('stockSymbol').value = '';
-                        document.getElementById('companyName').value = '';
-                        document.getElementById('shares').value = '';
-                        document.getElementById('purchasePrice').value = '';
-                        document.getElementById('sector').value = '';
-                        document.getElementById('fees').value = '';
-                        document.getElementById('notes').value = '';
+                        byId('stockSymbol').value = '';
+                        byId('companyName').value = '';
+                        byId('shares').value = '';
+                        byId('purchasePrice').value = '';
+                        byId('sector').value = '';
+                        byId('fees').value = '';
+                        byId('notes').value = '';
 
                         loadDashboard();
-                        loadHoldings();
-                        loadLots();
                     } else {
                         showError('addStockResult', result.error);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    showError('addStockResult', error.toString());
+                    button.disabled = false;
+                    showError('addStockResult', errorText(error));
                 })
                 .addStock(stockData);
         }
 
         // Cost basis lots
         function loadLots() {
-            document.getElementById('lotsContainer').innerHTML = '<div class="loading">Loading lots...</div>';
+            byId('lotsContainer').innerHTML = '<div class="loading">Loading lots...</div>';
 
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (!result || !result.success) {
-                        showError('lotsContainer', (result && result.error) || 'Could not read lots.');
+                        showInto('lotsContainer', (result && result.error) || 'Could not read lots.');
                         return;
                     }
                     if (result.currency) applyCurrency(result.currency);
                     displayLots(result);
                 })
                 .withFailureHandler(function(error) {
-                    showError('lotsContainer', error.toString());
+                    showInto('lotsContainer', errorText(error));
                 })
                 .getCostBasisLots();
         }
 
         function displayLots(result) {
-            const container = document.getElementById('lotsContainer');
+            const container = byId('lotsContainer');
 
             if (!result.symbols.length) {
                 container.innerHTML = `<div style="text-align: center; color: #666; padding: 20px;">${escapeHtml(result.message || 'No lots recorded yet.')}</div>`;
@@ -832,8 +865,8 @@
                 entry.lots.forEach(function(lot) {
                     const closed = lot.remaining <= 0;
                     html += `
-                        <div class="stock-details" style="display: flex; justify-content: space-between; ${closed ? 'opacity: 0.55;' : ''}">
-                            <span>${escapeHtml(lot.id)} · ${escapeHtml(shortDate(lot.date))}</span>
+                        <div class="stock-details" style="display: flex; justify-content: space-between; gap: 8px; ${closed ? 'opacity: 0.55;' : ''}">
+                            <span>${escapeHtml(lot.id)} · ${escapeHtml(lot.date || 'no date')}</span>
                             <span>${escapeHtml(lot.remaining)}/${escapeHtml(lot.shares)} @ ${escapeHtml(money(lot.unitCost))}</span>
                         </div>
                     `;
@@ -846,11 +879,10 @@
         }
 
         function buildLotsFromTransactions() {
-            document.getElementById('buildLotsResult').innerHTML = '<div class="loading">Reading transactions...</div>';
+            byId('buildLotsResult').innerHTML = '<div class="loading">Reading transactions...</div>';
 
             google.script.run
                 .withSuccessHandler(function(result) {
-                    document.getElementById('buildLotsResult').innerHTML = '';
                     if (!result || !result.success) {
                         showError('buildLotsResult', (result && result.error) || 'Could not build lots.');
                         return;
@@ -859,32 +891,34 @@
                     loadLots();
                 })
                 .withFailureHandler(function(error) {
-                    document.getElementById('buildLotsResult').innerHTML = '';
-                    showError('buildLotsResult', error.toString());
+                    showError('buildLotsResult', errorText(error));
                 })
                 .importLotsFromTransactions();
         }
 
         function recordSale() {
             const saleData = {
-                symbol: document.getElementById('sellSymbol').value.toUpperCase(),
-                shares: parseFloat(document.getElementById('sellShares').value),
-                price: parseFloat(document.getElementById('sellPrice').value),
-                fees: parseFloat(document.getElementById('sellFees').value) || 0,
-                date: document.getElementById('sellDate').value,
-                method: document.getElementById('sellMethod').value
+                symbol: byId('sellSymbol').value.trim().toUpperCase(),
+                shares: byId('sellShares').value,
+                price: byId('sellPrice').value,
+                fees: byId('sellFees').value,
+                date: byId('sellDate').value,
+                method: byId('sellMethod').value
             };
 
-            if (!saleData.symbol || !saleData.shares || !isFinite(saleData.price)) {
+            if (!saleData.symbol || saleData.shares === '' || saleData.price === '') {
                 showError('sellResult', 'Symbol, units and sale price are all required.');
                 return;
             }
 
-            document.getElementById('sellResult').innerHTML = '<div class="loading">Costing the sale against your lots...</div>';
+            const button = byId('recordSaleButton');
+            button.disabled = true;
+            byId('sellResult').innerHTML = '<div class="loading">Costing the sale against your lots...</div>';
 
             google.script.run
                 .withSuccessHandler(function(result) {
-                    document.getElementById('sellResult').innerHTML = '';
+                    button.disabled = false;
+                    byId('sellResult').innerHTML = '';
                     if (!result || !result.success) {
                         showError('sellResult', (result && result.error) || 'The sale was not recorded.');
                         return;
@@ -893,11 +927,10 @@
                     displaySaleResult(result);
                     loadLots();
                     loadDashboard();
-                    loadHoldings();
                 })
                 .withFailureHandler(function(error) {
-                    document.getElementById('sellResult').innerHTML = '';
-                    showError('sellResult', error.toString());
+                    button.disabled = false;
+                    showError('sellResult', errorText(error));
                 })
                 .sellShares(saleData);
         }
@@ -909,37 +942,38 @@
                     <div class="metric-value ${gainClass}">${escapeHtml(money(result.realisedGain))}</div>
                     <div class="metric-label">Realised gain on this sale</div>
                 </div>
+                <div class="stock-details">${escapeHtml(result.message)}</div>
                 <div class="stock-details">Proceeds ${escapeHtml(money(result.proceeds))} · cost of units sold ${escapeHtml(money(result.costOfSharesSold))}</div>
             `;
 
             result.lotsUsed.forEach(function(lot) {
-                html += `<div class="stock-details">${escapeHtml(lot.lotId)}: ${escapeHtml(lot.shares)} units at ${escapeHtml(money(lot.unitCost))} → ${escapeHtml(money(lot.gain))} (${escapeHtml(lot.holdingDays)} days held)</div>`;
+                html += `<div class="stock-details">${escapeHtml(lot.lotId)}: ${escapeHtml(lot.shares)} units at ${escapeHtml(money(lot.unitCost))} → ${escapeHtml(money(lot.gain))}${lot.holdingDays === '' ? '' : ' (' + escapeHtml(lot.holdingDays) + ' days held)'}</div>`;
             });
 
             html += `<div class="stock-details">${escapeHtml(result.remainingShares)} units of ${escapeHtml(result.symbol)} still open.</div>`;
-            document.getElementById('sellResult').innerHTML = html;
+            byId('sellResult').innerHTML = html;
         }
 
         function loadGains() {
-            document.getElementById('gainsContainer').innerHTML = '<div class="loading">Loading gain analysis...</div>';
+            byId('gainsContainer').innerHTML = '<div class="loading">Loading gain analysis...</div>';
 
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (!result || !result.success) {
-                        showError('gainsContainer', (result && result.error) || 'Could not read gains.');
+                        showInto('gainsContainer', (result && result.error) || 'Could not read gains.');
                         return;
                     }
                     if (result.currency) applyCurrency(result.currency);
                     displayGains(result);
                 })
                 .withFailureHandler(function(error) {
-                    showError('gainsContainer', error.toString());
+                    showInto('gainsContainer', errorText(error));
                 })
                 .getGainSummary();
         }
 
         function displayGains(result) {
-            const container = document.getElementById('gainsContainer');
+            const container = byId('gainsContainer');
 
             if (!result.symbols.length) {
                 container.innerHTML = `<div style="text-align: center; color: #666; padding: 20px;">${escapeHtml(result.message || 'No lots recorded yet.')}</div>`;
@@ -992,21 +1026,21 @@
 
         // Load analysis data
         function loadAnalysis() {
-            document.getElementById('allocationContainer').innerHTML = '<div class="loading">Loading allocation...</div>';
-            document.getElementById('dividendsContainer').innerHTML = '<div class="loading">Loading dividends...</div>';
+            byId('allocationContainer').innerHTML = '<div class="loading">Loading allocation...</div>';
+            byId('dividendsContainer').innerHTML = '<div class="loading">Loading dividends...</div>';
             loadGains();
 
             // Load sector allocation
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
-                        displaySectorAllocation(result.allocation);
+                        displaySectorAllocation(result);
                     } else {
-                        showError('allocationContainer', result.error);
+                        showInto('allocationContainer', result.error);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    showError('allocationContainer', error.toString());
+                    showInto('allocationContainer', errorText(error));
                 })
                 .getSectorAllocation();
 
@@ -1014,22 +1048,23 @@
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
-                        displayDividends(result.dividends, result.totalIncome);
+                        displayDividends(result);
                     } else {
-                        showError('dividendsContainer', result.error);
+                        showInto('dividendsContainer', result.error);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    showError('dividendsContainer', error.toString());
+                    showInto('dividendsContainer', errorText(error));
                 })
                 .getDividendIncome();
         }
 
-        function displaySectorAllocation(allocation) {
-            const container = document.getElementById('allocationContainer');
+        function displaySectorAllocation(result) {
+            const container = byId('allocationContainer');
+            const allocation = result.allocation;
 
             if (allocation.length === 0) {
-                container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No allocation data available.</div>';
+                container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No allocation data available: no holding has a price yet.</div>';
                 return;
             }
 
@@ -1037,100 +1072,116 @@
             allocation.forEach(item => {
                 html += `
                     <div class="allocation-item">
-                        <div style="flex: 1;">
-                            <div style="font-weight: bold;">${escapeHtml(item.sector)}</div>
-                            <div style="font-size: 12px; color: #666;">${formatCurrency(item.value)}</div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-weight: bold; overflow-wrap: anywhere;">${escapeHtml(item.sector)}</div>
+                            <div style="font-size: 12px; color: #666;">${escapeHtml(money(item.value))}</div>
                         </div>
                         <div style="text-align: right;">
-                            <div style="font-weight: bold;">${item.percentage.toFixed(1)}%</div>
+                            <div style="font-weight: bold;">${escapeHtml(Number(item.percentage).toFixed(1))}%</div>
                             <div class="allocation-bar">
-                                <div class="allocation-fill" style="width: ${Number(item.percentage).toFixed(2)}%"></div>
+                                <div class="allocation-fill" style="width: ${Math.max(0, Math.min(100, Number(item.percentage))).toFixed(2)}%"></div>
                             </div>
                         </div>
                     </div>
                 `;
             });
+            if (result.unresolvedPrices && result.unresolvedPrices.length) {
+                html += `<div class="warning-banner" style="display: block;">${escapeHtml('Left out (no price): ' + result.unresolvedPrices.join(', '))}</div>`;
+            }
 
             container.innerHTML = html;
         }
 
-        function displayDividends(dividends, totalIncome) {
-            const container = document.getElementById('dividendsContainer');
-
-            if (dividends.length === 0) {
-                container.innerHTML = `
-                    <div class="metric-card">
-                        <div class="metric-value">${formatCurrency(totalIncome)}</div>
-                        <div class="metric-label">Total Dividend Income</div>
-                    </div>
-                    <div style="text-align: center; color: #666; padding: 20px;">No dividend records yet.</div>
-                `;
-                return;
-            }
+        function displayDividends(result) {
+            const container = byId('dividendsContainer');
+            const dividends = result.dividends;
 
             let html = `
-                <div class="metric-card">
-                    <div class="metric-value">${formatCurrency(totalIncome)}</div>
-                    <div class="metric-label">Total Dividend Income</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="metric-card">
+                        <div class="metric-value">${escapeHtml(money(result.totalIncome))}</div>
+                        <div class="metric-label">Total Dividend Income</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${escapeHtml(money(result.last12Months))}</div>
+                        <div class="metric-label">Last 12 months</div>
+                    </div>
                 </div>
             `;
+
+            if (dividends.length === 0) {
+                html += '<div style="text-align: center; color: #666; padding: 20px;">No dividend records yet.</div>';
+                container.innerHTML = html;
+                return;
+            }
 
             dividends.forEach(dividend => {
                 html += `
                     <div class="dividend-item">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                             <div>
-                                <div style="font-weight: bold;">${escapeHtml(dividend.Symbol)}</div>
-                                <div style="font-size: 12px; color: #666;">${new Date(dividend.Date).toLocaleDateString()}</div>
+                                <div style="font-weight: bold;">${escapeHtml(dividend.symbol)}</div>
+                                <div style="font-size: 12px; color: #666;">${escapeHtml(dividend.dateText || 'no date')}</div>
                             </div>
                             <div style="text-align: right;">
-                                <div style="font-weight: bold;">${formatCurrency(dividend['Total Dividend'])}</div>
-                                <div style="font-size: 12px; color: #666;">${formatCurrency(dividend['Dividend Per Share'])}/share</div>
+                                <div style="font-weight: bold;">${dividend.total === null ? 'no amount' : escapeHtml(money(dividend.total))}</div>
+                                <div style="font-size: 12px; color: #666;">${dividend.perShare === null ? '' : escapeHtml(money(dividend.perShare)) + '/unit'}</div>
                             </div>
                         </div>
                     </div>
                 `;
             });
+            if (result.count > dividends.length) {
+                html += `<div class="stock-details">Showing the latest ${escapeHtml(dividends.length)} of ${escapeHtml(result.count)} dividends.</div>`;
+            }
 
             container.innerHTML = html;
         }
 
-        // Update prices
+        // Update prices: GOOGLEFINANCE refreshes the prices by itself; this checks them and reports.
         function updatePrices() {
+            const button = byId('updatePricesButton');
+            button.disabled = true;
+            clearMessage('dashboardResult');
             google.script.run
                 .withSuccessHandler(function(result) {
+                    button.disabled = false;
                     if (result.success) {
-                        showSuccess('dashboard-tab', result.message);
-                        setTimeout(() => {
-                            loadDashboard();
-                            loadHoldings();
-                        }, 1000);
+                        showSuccess('dashboardResult', result.message);
+                        loadDashboard();
                     } else {
-                        showError('dashboard-tab', result.error);
+                        showError('dashboardResult', result.error);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    showError('dashboard-tab', error.toString());
+                    button.disabled = false;
+                    showError('dashboardResult', errorText(error));
                 })
-                .updateStockPrices();
+                .refreshPrices();
         }
 
-        // Setup portfolio
+        // Setup portfolio: creates the sheets that are missing; existing sheets are never changed.
         function setupPortfolio() {
+            const button = byId('setupButton');
+            button.disabled = true;
+            clearMessage('setupResult');
             google.script.run
                 .withSuccessHandler(function(result) {
+                    button.disabled = false;
                     if (result.success) {
-                        showSuccess('dashboard-tab', result.message);
+                        if (result.currency) applyCurrency(result.currency);
+                        showSuccess('setupResult', result.message);
                         loadDashboard();
                         loadHoldings();
                     } else {
-                        showError('dashboard-tab', result.error);
+                        showError('setupResult', result.error);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    showError('dashboard-tab', error.toString());
+                    button.disabled = false;
+                    showError('setupResult', errorText(error));
                 })
-                .setupPortfolio();
+                .setupPortfolioSheets();
         }
 
         // Utility functions
@@ -1140,37 +1191,43 @@
         function money(amount) {
             const value = Number(amount);
             if (!isFinite(value)) return '—';
-            const parts = value.toFixed(currency.decimals).split('.');
+            const fixed = Math.abs(value).toFixed(currency.decimals);
+            const parts = fixed.split('.');
             parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-            return currency.symbol + parts.join('.');
+            return (value < 0 && Number(fixed) !== 0 ? '-' : '') + currency.symbol + parts.join('.');
         }
 
         function formatCurrency(amount) {
             return money(amount || 0);
         }
 
-        function shortDate(value) {
-            if (!value) return 'no date';
-            const date = new Date(value);
-            return isNaN(date.getTime()) ? String(value) : date.toISOString().slice(0, 10);
-        }
-
+        // Messages stay until the next action replaces them.
         function showSuccess(elementId, message) {
-            const element = document.getElementById(elementId);
+            const element = byId(elementId);
+            element.innerHTML = '';
             const successDiv = document.createElement('div');
             successDiv.className = 'success';
             successDiv.textContent = message;
             element.appendChild(successDiv);
-            setTimeout(() => successDiv.remove(), 3000);
         }
 
         function showError(elementId, error) {
-            const element = document.getElementById(elementId);
+            const element = byId(elementId);
+            element.innerHTML = '';
             const errorDiv = document.createElement('div');
             errorDiv.className = 'error';
-            errorDiv.textContent = typeof error === 'string' ? error : error.message || error.toString();
+            errorDiv.setAttribute('role', 'alert');
+            errorDiv.textContent = typeof error === 'string' ? error : errorText(error);
             element.appendChild(errorDiv);
-            setTimeout(() => errorDiv.remove(), 5000);
+        }
+
+        function clearMessage(elementId) {
+            byId(elementId).innerHTML = '';
+        }
+
+        // An error shown in place of a list that could not be loaded.
+        function showInto(elementId, message) {
+            showError(elementId, message);
         }
     </script>
 </body>

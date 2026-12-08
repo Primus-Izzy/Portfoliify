@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 13px; line-height: 1.45; color: #333; margin: 0; padding: 16px; }
+    h3 { color: #4285f4; font-size: 15px; margin: 18px 0 6px; }
+    h3:first-child { margin-top: 0; }
+    ul, ol { margin: 4px 0; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    .btn { background: #4285f4; color: white; border: none; padding: 9px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 16px; }
+    .btn:hover { background: #3367d6; }
+  </style>
+</head>
+<body>
+  <h3>Getting started</h3>
+  <ol>
+    <li><b>Extensions &gt; Portfoliify &gt; Setup Portfolio</b> creates the sheets that are missing: <i>Portfolio</i>, <i>Transactions</i>, <i>Dividends</i>, <i>Cost Basis Lots</i>, <i>Realised Gains</i> and <i>Analysis</i>, with a few rows marked "example". Delete the examples when you add your own. Setup never changes or erases a sheet that already exists.</li>
+    <li>Open the dashboard with <b>Open Portfolio Dashboard</b>. Amounts show in the currency chosen with <b>Set currency</b> (default Nigerian Naira); changing it re-formats the figures and does not convert them.</li>
+  </ol>
+
+  <h3>Adding purchases</h3>
+  <ul>
+    <li>Use the <b>Add Stock</b> tab (or <b>Extensions &gt; Portfoliify &gt; Add Stock</b>): symbol, units, price per unit, fees and purchase date. The company name is looked up if you leave it empty.</li>
+    <li>Symbols are the ones Google Finance uses: AAPL, BRK.B, NASDAQ:GOOG, LON:VOD, or a crypto code such as BTC (priced against your display currency).</li>
+    <li>Every purchase is stored as its own <b>lot</b> with its own date and price, and logged as a BUY in <i>Transactions</i>. Buying more of a holding updates its units and average cost, fees included.</li>
+    <li>Holdings you typed straight into the <i>Portfolio</i> sheet get an "opening balance" lot the first time you buy more or sell, so later sales are costed correctly.</li>
+  </ul>
+
+  <h3>Selling</h3>
+  <ul>
+    <li>On the <b>Lots</b> tab, <b>Record sale</b> costs the sale against your lots: FIFO (oldest first), LIFO (newest first) or HIFO (highest cost first). The realised gain per lot goes to <i>Realised Gains</i>, a SELL row to <i>Transactions</i>, and the holding's units and average cost are updated.</li>
+    <li><b>Build lots from transactions</b> creates lots from BUY rows you already have (rows that already have a lot are skipped). SELL rows already in Transactions are not applied to the lots.</li>
+  </ul>
+
+  <h3>Prices and performance</h3>
+  <ul>
+    <li>Current prices come from Google Finance (the GOOGLEFINANCE function) and update automatically; they can be delayed by up to 20 minutes and some symbols have no data.</li>
+    <li><b>Update Prices</b> checks every holding, fills in missing price formulas (a price you typed yourself is never replaced), records the time in Last Updated and lists symbols without a price.</li>
+    <li>Gain/Loss = market value - units x average cost. Holdings without a price are left out of the value, the cost and the gain, and listed on the dashboard.</li>
+    <li>The <b>Analysis</b> tab shows sector allocation, realised and unrealised gain with dividend yield on cost, and dividend income (all time and last 12 months).</li>
+  </ul>
+
+  <h3>Dividends</h3>
+  <ul>
+    <li>Record each dividend in the <i>Dividends</i> sheet: date, symbol, dividend per unit, units owned and the total received (leave the total empty to use per unit x units).</li>
+  </ul>
+
+  <button type="button" class="btn" onclick="google.script.host.close()">Close</button>
+</body>
+</html>
