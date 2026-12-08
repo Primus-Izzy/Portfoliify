@@ -25,6 +25,7 @@
 
         .tabs {
             display: flex;
+            flex-wrap: wrap;
             margin-bottom: 16px;
             background: white;
             border-radius: 8px;
@@ -33,7 +34,7 @@
         }
 
         .tab {
-            flex: 1;
+            flex: 1 1 88px;
             padding: 12px 8px;
             background: #f8f9fa;
             border: none;
@@ -214,6 +215,17 @@
             margin-top: 8px;
         }
 
+        .warning-banner {
+            display: none;
+            background: #fff4e5;
+            border: 1px solid #ffb74d;
+            border-radius: 4px;
+            color: #8a5300;
+            font-size: 12px;
+            padding: 8px 10px;
+            margin-top: 8px;
+        }
+
         .allocation-item {
             display: flex;
             justify-content: space-between;
@@ -259,6 +271,7 @@
         <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
         <button class="tab" onclick="showTab('holdings')">Holdings</button>
         <button class="tab" onclick="showTab('add-stock')">Add Stock</button>
+        <button class="tab" onclick="showTab('lots')">Lots</button>
         <button class="tab" onclick="showTab('analysis')">Analysis</button>
     </div>
 
@@ -297,8 +310,34 @@
                 </div>
             </div>
 
+            <div id="priceWarning" class="warning-banner" role="status"></div>
+
             <button class="btn" onclick="updatePrices()">Update Prices</button>
             <button class="btn btn-secondary" onclick="setupPortfolio()">Setup Portfolio</button>
+        </div>
+
+        <div class="section">
+            <div class="section-title">
+                <span class="icon">🌍</span>
+                Currency
+            </div>
+
+            <div class="form-group">
+                <label for="currencySelect">Display currency:</label>
+                <select id="currencySelect">
+                    <option value="NGN">NGN — Nigerian Naira</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="saveCurrency()">Apply currency</button>
+
+            <p id="currencyNote" style="font-size: 12px; color: #666; margin: 8px 0 0 0;">
+                Crypto and cross-currency quotes come from GOOGLEFINANCE inside the sheet and lag the market by about 10-20 minutes.
+            </p>
+            <p style="font-size: 12px; color: #666; margin: 4px 0 0 0;">
+                Changing this re-formats figures and re-quotes crypto holdings. Amounts already entered are not converted.
+            </p>
+            <div id="currencyResult"></div>
         </div>
     </div>
 
@@ -327,29 +366,49 @@
 
             <div class="form-row">
                 <div class="form-group">
-                    <label>Stock Symbol:</label>
+                    <label for="stockSymbol">Stock Symbol:</label>
                     <input type="text" id="stockSymbol" placeholder="AAPL" style="text-transform: uppercase;">
                 </div>
                 <div class="form-group">
-                    <label>Company Name:</label>
+                    <label for="companyName">Company Name:</label>
                     <input type="text" id="companyName" placeholder="Apple Inc.">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="form-group">
-                    <label>Shares:</label>
-                    <input type="number" id="shares" placeholder="10" step="0.001">
+                    <label for="shares">Units bought:</label>
+                    <input type="number" id="shares" placeholder="10" step="0.00000001">
                 </div>
                 <div class="form-group">
-                    <label>Purchase Price:</label>
+                    <label for="purchasePrice">Purchase price (<span class="currency-code">NGN</span>):</label>
                     <input type="number" id="purchasePrice" placeholder="150.00" step="0.01">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="form-group">
-                    <label>Sector:</label>
+                    <label for="assetType">Asset type:</label>
+                    <select id="assetType">
+                        <option value="">Detect from symbol</option>
+                        <option value="equity">Equity / fund</option>
+                        <option value="crypto">Crypto</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="purchaseDate">Purchase date:</label>
+                    <input type="date" id="purchaseDate">
+                </div>
+            </div>
+
+            <p style="font-size: 12px; color: #666; margin: 0 0 12px 0;">
+                Each purchase is stored as its own lot with its own date and price, so a symbol bought
+                three times keeps three cost bases. Crypto is quoted against the display currency.
+            </p>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sector">Sector:</label>
                     <select id="sector">
                         <option value="">Select sector...</option>
                         <option value="Technology">Technology</option>
@@ -366,18 +425,83 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Transaction Fees:</label>
+                    <label for="fees">Transaction Fees:</label>
                     <input type="number" id="fees" placeholder="0.00" step="0.01">
                 </div>
             </div>
 
             <div class="form-group">
-                <label>Notes:</label>
+                <label for="notes">Notes:</label>
                 <textarea id="notes" rows="2" placeholder="Optional notes about this purchase..."></textarea>
             </div>
 
             <button class="btn" onclick="addStock()">Add to Portfolio</button>
             <div id="addStockResult"></div>
+        </div>
+    </div>
+
+    <!-- Lots Tab -->
+    <div id="lots-tab" class="tab-content">
+        <div class="section">
+            <div class="section-title">
+                <span class="icon">🧾</span>
+                Cost Basis Lots
+                <button class="btn btn-small" onclick="loadLots()" style="margin-left: auto;">Refresh</button>
+            </div>
+
+            <div id="lotsContainer" class="loading">
+                Loading lots...
+            </div>
+
+            <button class="btn btn-secondary" onclick="buildLotsFromTransactions()">Build lots from transactions</button>
+            <div id="buildLotsResult"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">
+                <span class="icon">💸</span>
+                Record a sale
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sellSymbol">Symbol:</label>
+                    <input type="text" id="sellSymbol" placeholder="ZEN" style="text-transform: uppercase;">
+                </div>
+                <div class="form-group">
+                    <label for="sellShares">Units sold:</label>
+                    <input type="number" id="sellShares" placeholder="10" step="0.00000001">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sellPrice">Sale price (<span class="currency-code">NGN</span>):</label>
+                    <input type="number" id="sellPrice" placeholder="200.00" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="sellFees">Sale fees:</label>
+                    <input type="number" id="sellFees" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sellDate">Sale date:</label>
+                    <input type="date" id="sellDate">
+                </div>
+                <div class="form-group">
+                    <label for="sellMethod">Lot selection:</label>
+                    <select id="sellMethod">
+                        <option value="FIFO">FIFO — oldest first</option>
+                        <option value="LIFO">LIFO — newest first</option>
+                        <option value="HIFO">HIFO — highest cost first</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn" onclick="recordSale()">Record sale</button>
+            <div id="sellResult"></div>
         </div>
     </div>
 
@@ -397,6 +521,18 @@
 
         <div class="section">
             <div class="section-title">
+                <span class="icon">⚖️</span>
+                Realised vs Unrealised
+                <button class="btn btn-small" onclick="loadGains()" style="margin-left: auto;">Refresh</button>
+            </div>
+
+            <div id="gainsContainer" class="loading">
+                Loading gain analysis...
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">
                 <span class="icon">💵</span>
                 Dividend Income
             </div>
@@ -410,12 +546,69 @@
     <script>
         let portfolioData = {};
 
+        // Mirrors formatMoney() in Currency.gs so the sidebar and the sheet agree.
+        let currency = { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', decimals: 2 };
+
+        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
         // Initialize the sidebar
         document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            document.getElementById('purchaseDate').valueAsDate = today;
+            document.getElementById('sellDate').valueAsDate = today;
+
+            loadCurrency();
             loadDashboard();
             loadHoldings();
             loadAnalysis();
         });
+
+        function applyCurrency(c) {
+            if (!c || !c.code) return;
+            currency = c;
+            document.querySelectorAll('.currency-code').forEach(function(el) { el.textContent = c.code; });
+            const picker = document.getElementById('currencySelect');
+            if (picker && picker.value !== c.code) picker.value = c.code;
+        }
+
+        function loadCurrency() {
+            google.script.run
+                .withSuccessHandler(function(state) {
+                    if (!state || !state.success) return;
+                    const picker = document.getElementById('currencySelect');
+                    picker.innerHTML = '';
+                    state.currencies.forEach(function(c) {
+                        const option = document.createElement('option');
+                        option.value = c.code;
+                        option.textContent = c.code + ' — ' + c.name + (c.type === 'crypto' ? ' (crypto)' : '');
+                        picker.appendChild(option);
+                    });
+                    applyCurrency(state.selected);
+                    document.getElementById('currencyNote').textContent = state.rateNote;
+                })
+                .withFailureHandler(console.error)
+                .getCurrencyState();
+        }
+
+        function saveCurrency() {
+            const code = document.getElementById('currencySelect').value;
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (!result || !result.success) {
+                        showError('currencyResult', (result && result.message) || 'Could not set the currency.');
+                        return;
+                    }
+                    applyCurrency(result.currency);
+                    showSuccess('currencyResult', result.message);
+                    loadDashboard();
+                    loadHoldings();
+                })
+                .withFailureHandler(function(error) {
+                    showError('currencyResult', error.toString());
+                })
+                .setDocumentCurrency(code);
+        }
 
         // Tab management
         function showTab(tabName) {
@@ -434,7 +627,25 @@
                 loadHoldings();
             } else if (tabName === 'analysis') {
                 loadAnalysis();
+            } else if (tabName === 'lots') {
+                loadLots();
             }
+        }
+
+        // Surfaces symbols whose GOOGLEFINANCE price has not resolved. Those
+        // holdings are excluded from Total Portfolio Value, so the user needs
+        // to know the figure is incomplete rather than see a silent 0.
+        function showPriceWarning(symbols) {
+            const banner = document.getElementById('priceWarning');
+            if (!symbols || !symbols.length) {
+                banner.style.display = 'none';
+                banner.textContent = '';
+                return;
+            }
+            banner.textContent = 'Price unavailable for ' + symbols.length + ' holding' +
+                (symbols.length === 1 ? '' : 's') + ' (' + symbols.join(', ') +
+                '). These are excluded from Total Portfolio Value — refresh in a moment or check the ticker symbol.';
+            banner.style.display = 'block';
         }
 
         // Load dashboard data
@@ -442,6 +653,7 @@
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
+                        if (result.currency) applyCurrency(result.currency);
                         const summary = result.summary;
                         document.getElementById('totalValue').textContent = formatCurrency(summary.totalValue);
 
@@ -454,6 +666,8 @@
                         returnElement.className = 'metric-value ' + (summary.totalReturn >= 0 ? 'metric-positive' : 'metric-negative');
 
                         document.getElementById('totalHoldings').textContent = summary.holdings;
+
+                        showPriceWarning(summary.unresolvedPrices);
                     }
                 })
                 .withFailureHandler(console.error)
@@ -510,12 +724,12 @@
                     <div class="stock-item">
                         <div class="stock-header">
                             <div>
-                                <div class="stock-symbol">${symbol}</div>
-                                <div style="font-size: 12px; color: #666;">${companyName}</div>
+                                <div class="stock-symbol">${escapeHtml(symbol)}</div>
+                                <div style="font-size: 12px; color: #666;">${escapeHtml(companyName)}</div>
                             </div>
                             <div class="stock-price">${formatCurrency(currentPrice)}</div>
                         </div>
-                        <div class="stock-details">Shares: ${shares.toLocaleString()}</div>
+                        <div class="stock-details">Shares: ${escapeHtml(shares.toLocaleString())}</div>
                         <div class="stock-details">Market Value: ${formatCurrency(marketValue)}</div>
                         <div class="gain-loss ${gainLoss >= 0 ? 'metric-positive' : 'metric-negative'}">
                             ${formatCurrency(gainLoss)} (${(gainLossPercent * 100).toFixed(2)}%)
@@ -535,6 +749,8 @@
                 shares: parseFloat(document.getElementById('shares').value),
                 price: parseFloat(document.getElementById('purchasePrice').value),
                 sector: document.getElementById('sector').value,
+                assetType: document.getElementById('assetType').value,
+                date: document.getElementById('purchaseDate').value,
                 fees: parseFloat(document.getElementById('fees').value) || 0,
                 notes: document.getElementById('notes').value
             };
@@ -562,6 +778,7 @@
 
                         loadDashboard();
                         loadHoldings();
+                        loadLots();
                     } else {
                         showError('addStockResult', result.error);
                     }
@@ -572,10 +789,212 @@
                 .addStock(stockData);
         }
 
+        // Cost basis lots
+        function loadLots() {
+            document.getElementById('lotsContainer').innerHTML = '<div class="loading">Loading lots...</div>';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (!result || !result.success) {
+                        showError('lotsContainer', (result && result.error) || 'Could not read lots.');
+                        return;
+                    }
+                    if (result.currency) applyCurrency(result.currency);
+                    displayLots(result);
+                })
+                .withFailureHandler(function(error) {
+                    showError('lotsContainer', error.toString());
+                })
+                .getCostBasisLots();
+        }
+
+        function displayLots(result) {
+            const container = document.getElementById('lotsContainer');
+
+            if (!result.symbols.length) {
+                container.innerHTML = `<div style="text-align: center; color: #666; padding: 20px;">${escapeHtml(result.message || 'No lots recorded yet.')}</div>`;
+                return;
+            }
+
+            let html = '';
+            result.symbols.forEach(function(entry) {
+                html += `
+                    <div class="stock-item">
+                        <div class="stock-header">
+                            <div>
+                                <div class="stock-symbol">${escapeHtml(entry.symbol)}</div>
+                                <div style="font-size: 12px; color: #666;">${escapeHtml(entry.lotCount)} lot${entry.lotCount === 1 ? '' : 's'} · ${escapeHtml(entry.openShares)} open units</div>
+                            </div>
+                            <div class="stock-price">${escapeHtml(money(entry.averageUnitCost))}<div style="font-size: 11px; color: #666;">avg unit cost</div></div>
+                        </div>
+                `;
+
+                entry.lots.forEach(function(lot) {
+                    const closed = lot.remaining <= 0;
+                    html += `
+                        <div class="stock-details" style="display: flex; justify-content: space-between; ${closed ? 'opacity: 0.55;' : ''}">
+                            <span>${escapeHtml(lot.id)} · ${escapeHtml(shortDate(lot.date))}</span>
+                            <span>${escapeHtml(lot.remaining)}/${escapeHtml(lot.shares)} @ ${escapeHtml(money(lot.unitCost))}</span>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+            });
+
+            container.innerHTML = html;
+        }
+
+        function buildLotsFromTransactions() {
+            document.getElementById('buildLotsResult').innerHTML = '<div class="loading">Reading transactions...</div>';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    document.getElementById('buildLotsResult').innerHTML = '';
+                    if (!result || !result.success) {
+                        showError('buildLotsResult', (result && result.error) || 'Could not build lots.');
+                        return;
+                    }
+                    showSuccess('buildLotsResult', result.message);
+                    loadLots();
+                })
+                .withFailureHandler(function(error) {
+                    document.getElementById('buildLotsResult').innerHTML = '';
+                    showError('buildLotsResult', error.toString());
+                })
+                .importLotsFromTransactions();
+        }
+
+        function recordSale() {
+            const saleData = {
+                symbol: document.getElementById('sellSymbol').value.toUpperCase(),
+                shares: parseFloat(document.getElementById('sellShares').value),
+                price: parseFloat(document.getElementById('sellPrice').value),
+                fees: parseFloat(document.getElementById('sellFees').value) || 0,
+                date: document.getElementById('sellDate').value,
+                method: document.getElementById('sellMethod').value
+            };
+
+            if (!saleData.symbol || !saleData.shares || !isFinite(saleData.price)) {
+                showError('sellResult', 'Symbol, units and sale price are all required.');
+                return;
+            }
+
+            document.getElementById('sellResult').innerHTML = '<div class="loading">Costing the sale against your lots...</div>';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    document.getElementById('sellResult').innerHTML = '';
+                    if (!result || !result.success) {
+                        showError('sellResult', (result && result.error) || 'The sale was not recorded.');
+                        return;
+                    }
+                    if (result.currency) applyCurrency(result.currency);
+                    displaySaleResult(result);
+                    loadLots();
+                    loadDashboard();
+                    loadHoldings();
+                })
+                .withFailureHandler(function(error) {
+                    document.getElementById('sellResult').innerHTML = '';
+                    showError('sellResult', error.toString());
+                })
+                .sellShares(saleData);
+        }
+
+        function displaySaleResult(result) {
+            const gainClass = result.realisedGain >= 0 ? 'metric-positive' : 'metric-negative';
+            let html = `
+                <div class="metric-card">
+                    <div class="metric-value ${gainClass}">${escapeHtml(money(result.realisedGain))}</div>
+                    <div class="metric-label">Realised gain on this sale</div>
+                </div>
+                <div class="stock-details">Proceeds ${escapeHtml(money(result.proceeds))} · cost of units sold ${escapeHtml(money(result.costOfSharesSold))}</div>
+            `;
+
+            result.lotsUsed.forEach(function(lot) {
+                html += `<div class="stock-details">${escapeHtml(lot.lotId)}: ${escapeHtml(lot.shares)} units at ${escapeHtml(money(lot.unitCost))} → ${escapeHtml(money(lot.gain))} (${escapeHtml(lot.holdingDays)} days held)</div>`;
+            });
+
+            html += `<div class="stock-details">${escapeHtml(result.remainingShares)} units of ${escapeHtml(result.symbol)} still open.</div>`;
+            document.getElementById('sellResult').innerHTML = html;
+        }
+
+        function loadGains() {
+            document.getElementById('gainsContainer').innerHTML = '<div class="loading">Loading gain analysis...</div>';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (!result || !result.success) {
+                        showError('gainsContainer', (result && result.error) || 'Could not read gains.');
+                        return;
+                    }
+                    if (result.currency) applyCurrency(result.currency);
+                    displayGains(result);
+                })
+                .withFailureHandler(function(error) {
+                    showError('gainsContainer', error.toString());
+                })
+                .getGainSummary();
+        }
+
+        function displayGains(result) {
+            const container = document.getElementById('gainsContainer');
+
+            if (!result.symbols.length) {
+                container.innerHTML = `<div style="text-align: center; color: #666; padding: 20px;">${escapeHtml(result.message || 'No lots recorded yet.')}</div>`;
+                return;
+            }
+
+            const realisedClass = result.realisedGain >= 0 ? 'metric-positive' : 'metric-negative';
+            const unrealisedKnown = result.unrealisedGain !== null && result.unrealisedGain !== undefined;
+            const unrealisedClass = unrealisedKnown && result.unrealisedGain >= 0 ? 'metric-positive' : 'metric-negative';
+
+            let html = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="metric-card">
+                        <div class="metric-value ${realisedClass}">${escapeHtml(money(result.realisedGain))}</div>
+                        <div class="metric-label">Realised</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value ${unrealisedKnown ? unrealisedClass : ''}">${unrealisedKnown ? escapeHtml(money(result.unrealisedGain)) : 'No price'}</div>
+                        <div class="metric-label">Unrealised</div>
+                    </div>
+                </div>
+            `;
+
+            result.symbols.forEach(function(entry) {
+                html += `
+                    <div class="stock-item">
+                        <div class="stock-header">
+                            <div>
+                                <div class="stock-symbol">${escapeHtml(entry.symbol)}</div>
+                                <div style="font-size: 12px; color: #666;">${escapeHtml(entry.openShares)} open units · cost ${escapeHtml(money(entry.openCost))}</div>
+                            </div>
+                        </div>
+                        <div class="stock-details">Unrealised: ${entry.unrealisedGain === null ? 'no usable price' : escapeHtml(money(entry.unrealisedGain))}</div>
+                        <div class="stock-details">Realised: ${escapeHtml(money(entry.realisedGain))}</div>
+                        <div class="stock-details">Dividends: ${escapeHtml(money(entry.dividends))}${entry.yieldOnCost === null ? ' (no cost basis to measure against)' : ' · yield on cost ' + escapeHtml(entry.yieldOnCost.toFixed(2)) + '%'}</div>
+                    </div>
+                `;
+            });
+
+            if (result.priceNote) {
+                html += `<div class="warning-banner" style="display: block;">${escapeHtml(result.priceNote)}</div>`;
+            }
+            if (result.dividendNote) {
+                html += `<div class="stock-details">${escapeHtml(result.dividendNote)}</div>`;
+            }
+            html += `<div class="stock-details">${escapeHtml(result.rateNote)}</div>`;
+
+            container.innerHTML = html;
+        }
+
         // Load analysis data
         function loadAnalysis() {
             document.getElementById('allocationContainer').innerHTML = '<div class="loading">Loading allocation...</div>';
             document.getElementById('dividendsContainer').innerHTML = '<div class="loading">Loading dividends...</div>';
+            loadGains();
 
             // Load sector allocation
             google.script.run
@@ -619,13 +1038,13 @@
                 html += `
                     <div class="allocation-item">
                         <div style="flex: 1;">
-                            <div style="font-weight: bold;">${item.sector}</div>
+                            <div style="font-weight: bold;">${escapeHtml(item.sector)}</div>
                             <div style="font-size: 12px; color: #666;">${formatCurrency(item.value)}</div>
                         </div>
                         <div style="text-align: right;">
                             <div style="font-weight: bold;">${item.percentage.toFixed(1)}%</div>
                             <div class="allocation-bar">
-                                <div class="allocation-fill" style="width: ${item.percentage}%"></div>
+                                <div class="allocation-fill" style="width: ${Number(item.percentage).toFixed(2)}%"></div>
                             </div>
                         </div>
                     </div>
@@ -661,7 +1080,7 @@
                     <div class="dividend-item">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
-                                <div style="font-weight: bold;">${dividend.Symbol}</div>
+                                <div style="font-weight: bold;">${escapeHtml(dividend.Symbol)}</div>
                                 <div style="font-size: 12px; color: #666;">${new Date(dividend.Date).toLocaleDateString()}</div>
                             </div>
                             <div style="text-align: right;">
@@ -715,11 +1134,25 @@
         }
 
         // Utility functions
+
+        // Same rules as formatMoney() in Currency.gs, so a figure reads the
+        // same in the sidebar as it does in the sheet.
+        function money(amount) {
+            const value = Number(amount);
+            if (!isFinite(value)) return '—';
+            const parts = value.toFixed(currency.decimals).split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return currency.symbol + parts.join('.');
+        }
+
         function formatCurrency(amount) {
-            return new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD'
-            }).format(amount || 0);
+            return money(amount || 0);
+        }
+
+        function shortDate(value) {
+            if (!value) return 'no date';
+            const date = new Date(value);
+            return isNaN(date.getTime()) ? String(value) : date.toISOString().slice(0, 10);
         }
 
         function showSuccess(elementId, message) {

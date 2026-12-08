@@ -4,14 +4,22 @@
 
 ## 1. Summary
 
-Portfoliify is a Google Sheets add-on that helps you track and analyze your stock portfolio. It uses the built-in `GOOGLEFINANCE` function to fetch real-time stock quotes and provides a suite of tools for visualizing and analyzing your portfolio's performance.
+Portfoliify is a Google Sheets add-on that helps you track and analyze your stock and crypto portfolio. It uses the built-in `GOOGLEFINANCE` function for quotes — evaluated by Sheets itself, so there is no external API and no extra OAuth scope, and prices lag the market by about 10-20 minutes.
 
 ## 2. Core Features
 
 *   **Portfolio Dashboard:**
     *   A summary of your portfolio's performance, including total value, daily gain/loss, and overall gain/loss.
-*   **Real-Time Stock Quotes:**
-    *   Get real-time stock quotes for any stock using the `GOOGLEFINANCE` function.
+*   **Quotes for equities and crypto:**
+    *   Equities are quoted by ticker; crypto is quoted as a currency pair against your display currency, so both sit in one portfolio.
+*   **Cost basis per lot:**
+    *   Every purchase is stored as its own lot with its own date, price and fees. A symbol bought three times keeps three cost bases.
+    *   A sale is costed against the lots actually sold — FIFO, LIFO or highest-cost-first — and the realised gain is written per lot to a `Realised Gains` sheet.
+    *   Portfolios that predate lot tracking can build lots from the BUY rows already in the Transactions sheet; running it twice does not duplicate.
+*   **Realised vs unrealised gain:**
+    *   Gain already banked is separated from gain still on paper, with dividend yield on cost per symbol. Holdings whose price has not resolved are named rather than counted as zero.
+*   **Currency:**
+    *   36 fiat currencies and 6 crypto denominations, chosen per spreadsheet. Switching re-formats figures and re-quotes crypto against the new currency; stored amounts are never silently converted.
 *   **Portfolio Analysis:**
     *   Analyze the allocation of your portfolio by sector and industry.
     *   Track the performance of individual stocks over time.
